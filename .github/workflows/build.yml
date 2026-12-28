@@ -104,7 +104,7 @@ jobs:
                 }));
               final android = c.platform as AndroidWebViewController;
               android.setOnShowFileSelector((params) async {
-                final r = await FilePicker.platform.pickFiles(allowMultiple: params.mode == FileSelectorMode.openMultiple);
+                final r = await FilePicker.pickFiles(allowMultiple: params.mode == FileSelectorMode.openMultiple);
                 if (r == null) return [];
                 return r.files.where((f) => f.path != null).map((f) => Uri.file(f.path!).toString()).toList();
               });
