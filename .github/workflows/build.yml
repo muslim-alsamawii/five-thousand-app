@@ -26,7 +26,7 @@ jobs:
 
       - name: Prepare app
         run: |
-          flutter pub add webview_flutter webview_flutter_android share_plus path_provider file_picker
+          flutter pub add webview_flutter webview_flutter_android share_plus path_provider file_picker url_launcher
           flutter pub add --dev flutter_launcher_icons
           pip install cairosvg
           cat > prepare.py << 'PY'
@@ -51,6 +51,8 @@ jobs:
           m = re.sub(r'android:label="[^"]*"', 'android:label="5 آلاف"', m)
           if 'android.permission.INTERNET' not in m:
               m = m.replace('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application')
+          if '<queries>' not in m:
+              m = m.replace('</manifest>', '    <queries><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent></queries>\n</manifest>')
           open(man,'w',encoding='utf-8').write(m)
           PY
           python3 prepare.py
@@ -63,6 +65,7 @@ jobs:
           import 'package:flutter/services.dart';
           import 'package:path_provider/path_provider.dart';
           import 'package:share_plus/share_plus.dart';
+          import 'package:url_launcher/url_launcher.dart';
           import 'package:webview_flutter/webview_flutter.dart';
           import 'package:webview_flutter_android/webview_flutter_android.dart';
 
@@ -79,6 +82,10 @@ jobs:
 
             Future<void> handleBridge(String msg) async {
               final d = jsonDecode(msg);
+              if (d['url'] != null) {
+                await launchUrl(Uri.parse(d['url']), mode: LaunchMode.externalApplication);
+                return;
+              }
               final bytes = base64Decode(d['b64']);
               final dir = await getTemporaryDirectory();
               final f = File('${dir.path}/${d['name']}');
@@ -93,16 +100,34 @@ jobs:
                 ..setJavaScriptMode(JavaScriptMode.unrestricted)
                 ..setBackgroundColor(const Color(0xFF051C17))
                 ..addJavaScriptChannel('Bridge', onMessageReceived: (m) => handleBridge(m.message))
-                ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) {
-                  c.runJavaScript("""
-                    window.AndroidBridge = {
-                      shareFile: function(b64,name,mime){ Bridge.postMessage(JSON.stringify({b64:b64,name:name,mime:mime})); },
-                      sharePdf: function(b64,name){ Bridge.postMessage(JSON.stringify({b64:b64,name:name,mime:'application/pdf'})); },
-                      savePdf: function(b64,name){ Bridge.postMessage(JSON.stringify({b64:b64,name:name,mime:'application/pdf'})); }
-                    };
-                  """);
-                }));
+                ..setNavigationDelegate(NavigationDelegate(
+                  onNavigationRequest: (req) {
+                    final u = req.url;
+                    if (u.contains('instagram.com') || u.contains('facebook.com') || u.contains('wa.me') || u.contains('whatsapp.com')) {
+                      launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication);
+                      return NavigationDecision.prevent;
+                    }
+                    return NavigationDecision.navigate;
+                  },
+                  onPageFinished: (_) {
+                    c.runJavaScript("""
+                      window.AndroidBridge = {
+                        shareFile: function(b64,name,mime){ Bridge.postMessage(JSON.stringify({b64:b64,name:name,mime:mime})); },
+                        sharePdf: function(b64,name){ Bridge.postMessage(JSON.stringify({b64:b64,name:name,mime:'application/pdf'})); },
+                        savePdf: function(b64,name){ Bridge.postMessage(JSON.stringify({b64:b64,name:name,mime:'application/pdf'})); }
+                      };
+                      document.addEventListener('click', function(e){
+                        var a = e.target.closest('a');
+                        if (a && a.href && (a.href.indexOf('instagram.com') > -1 || a.href.indexOf('facebook.com') > -1 || a.href.indexOf('wa.me') > -1)) {
+                          e.preventDefault();
+                          Bridge.postMessage(JSON.stringify({url: a.href}));
+                        }
+                      }, true);
+                    """);
+                  },
+                ));
               final android = c.platform as AndroidWebViewController;
+              android.setTextZoom(100);
               android.setOnShowFileSelector((params) async {
                 final f = await FilePicker.pickFile();
                 if (f == null || f.path == null) return [];
