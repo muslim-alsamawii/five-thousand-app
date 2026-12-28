@@ -24,6 +24,116 @@ jobs:
             flutter create --project-name five_thousand_app --org com.example .
           fi
 
+      - name: Prepare app
+        run: |
+          flutter pub add webview_flutter webview_flutter_android share_plus path_provider file_picker
+          flutter pub add --dev flutter_launcher_icons
+          pip install cairosvg
+          cat > prepare.py << 'PY'
+          import glob, os, re, shutil
+          html = [f for f in glob.glob('*.html')][0]
+          os.makedirs('assets', exist_ok=True)
+          shutil.copy(html, 'assets/index.html')
+          text = open(html, encoding='utf-8').read()
+          svg = re.search(r'<svg viewBox="0 0 200 200">.*?</svg>', text, re.S).group(0)
+          inner = svg[svg.index('>')+1:-6]
+          icon = '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#051c17"/><g transform="translate(112,112) scale(4)">' + inner + '</g></svg>'
+          open('assets/icon.svg','w',encoding='utf-8').write(icon)
+          import cairosvg
+          cairosvg.svg2png(bytestring=icon.encode(), write_to='assets/icon.png', output_width=1024, output_height=1024)
+          pub = open('pubspec.yaml',encoding='utf-8').read()
+          if 'assets/index.html' not in pub:
+              pub = pub.replace('uses-material-design: true', 'uses-material-design: true\n  assets:\n    - assets/index.html')
+          pub += '\nflutter_launcher_icons:\n  android: true\n  image_path: "assets/icon.png"\n  adaptive_icon_background: "#051c17"\n  adaptive_icon_foreground: "assets/icon.png"\n'
+          open('pubspec.yaml','w',encoding='utf-8').write(pub)
+          man = 'android/app/src/main/AndroidManifest.xml'
+          m = open(man,encoding='utf-8').read()
+          m = re.sub(r'android:label="[^"]*"', 'android:label="5 آلاف"', m)
+          if 'android.permission.INTERNET' not in m:
+              m = m.replace('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application')
+          open(man,'w',encoding='utf-8').write(m)
+          PY
+          python3 prepare.py
+          dart run flutter_launcher_icons
+          cat > lib/main.dart << 'DART'
+          import 'dart:convert';
+          import 'dart:io';
+          import 'package:file_picker/file_picker.dart';
+          import 'package:flutter/material.dart';
+          import 'package:flutter/services.dart';
+          import 'package:path_provider/path_provider.dart';
+          import 'package:share_plus/share_plus.dart';
+          import 'package:webview_flutter/webview_flutter.dart';
+          import 'package:webview_flutter_android/webview_flutter_android.dart';
+
+          void main() => runApp(const MaterialApp(debugShowCheckedModeBanner: false, home: Home()));
+
+          class Home extends StatefulWidget {
+            const Home({super.key});
+            @override
+            State<Home> createState() => _HomeState();
+          }
+
+          class _HomeState extends State<Home> {
+            late final WebViewController c;
+
+            Future<void> handleBridge(String msg) async {
+              final d = jsonDecode(msg);
+              final bytes = base64Decode(d['b64']);
+              final dir = await getTemporaryDirectory();
+              final f = File('${dir.path}/${d['name']}');
+              await f.writeAsBytes(bytes);
+              await Share.shareXFiles([XFile(f.path, mimeType: d['mime'] ?? 'application/pdf')]);
+            }
+
+            @override
+            void initState() {
+              super.initState();
+              c = WebViewController()
+                ..setJavaScriptMode(JavaScriptMode.unrestricted)
+                ..setBackgroundColor(const Color(0xFF051C17))
+                ..addJavaScriptChannel('Bridge', onMessageReceived: (m) => handleBridge(m.message))
+                ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) {
+                  c.runJavaScript("""
+                    window.AndroidBridge = {
+                      shareFile: function(b64,name,mime){ Bridge.postMessage(JSON.stringify({b64:b64,name:name,mime:mime})); },
+                      sharePdf: function(b64,name){ Bridge.postMessage(JSON.stringify({b64:b64,name:name,mime:'application/pdf'})); },
+                      savePdf: function(b64,name){ Bridge.postMessage(JSON.stringify({b64:b64,name:name,mime:'application/pdf'})); }
+                    };
+                  """);
+                }));
+              final android = c.platform as AndroidWebViewController;
+              android.setOnShowFileSelector((params) async {
+                final r = await FilePicker.platform.pickFiles(allowMultiple: params.mode == FileSelectorMode.openMultiple);
+                if (r == null) return [];
+                return r.files.where((f) => f.path != null).map((f) => Uri.file(f.path!).toString()).toList();
+              });
+              rootBundle.loadString('assets/index.html').then((html) {
+                c.loadHtmlString(html, baseUrl: 'https://five-thousand-project.firebaseapp.com/');
+              });
+            }
+
+            @override
+            Widget build(BuildContext context) {
+              return PopScope(
+                canPop: false,
+                onPopInvokedWithResult: (didPop, _) async {
+                  if (didPop) return;
+                  try {
+                    final r = await c.runJavaScriptReturningResult('window.handleAndroidBack ? window.handleAndroidBack() : false');
+                    if (r == true || r.toString() == 'true') return;
+                  } catch (_) {}
+                  if (await c.canGoBack()) { c.goBack(); } else { SystemNavigator.pop(); }
+                },
+                child: Scaffold(
+                  backgroundColor: const Color(0xFF051C17),
+                  body: SafeArea(child: WebViewWidget(controller: c)),
+                ),
+              );
+            }
+          }
+          DART
+
       - name: Build APK
         run: |
           flutter pub get
