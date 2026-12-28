@@ -83,7 +83,7 @@ jobs:
               final dir = await getTemporaryDirectory();
               final f = File('${dir.path}/${d['name']}');
               await f.writeAsBytes(bytes);
-              await Share.shareXFiles([XFile(f.path, mimeType: d['mime'] ?? 'application/pdf')]);
+              await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: d['mime'] ?? 'application/pdf')]));
             }
 
             @override
@@ -104,9 +104,9 @@ jobs:
                 }));
               final android = c.platform as AndroidWebViewController;
               android.setOnShowFileSelector((params) async {
-                final r = await FilePicker.pickFiles(allowMultiple: params.mode == FileSelectorMode.openMultiple);
-                if (r == null) return [];
-                return r.files.where((f) => f.path != null).map((f) => Uri.file(f.path!).toString()).toList();
+                final f = await FilePicker.pickFile();
+                if (f == null || f.path == null) return [];
+                return [Uri.file(f.path!).toString()];
               });
               rootBundle.loadString('assets/index.html').then((html) {
                 c.loadHtmlString(html, baseUrl: 'https://five-thousand-project.firebaseapp.com/');
