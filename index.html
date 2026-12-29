@@ -10,8 +10,8 @@
 *{box-sizing:border-box;font-family:system-ui,Tahoma,Arial,sans-serif;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
 html,body{height:100dvh;background:#051c17;color:#f3f7f5;overflow:hidden;background-image:radial-gradient(ellipse 95% 38% at 50% 0%,rgba(230,195,115,.14),transparent 68%)}
 button{border:0;background:none;color:inherit;cursor:pointer;font-family:inherit}
-#app{height:100dvh;max-width:460px;margin:auto;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-.screen{display:none;height:100%;flex-direction:column;gap:8px;padding:8px 12px;overflow:hidden}.screen.active{display:flex}
+#app{height:100dvh;max-width:460px;margin:auto;display:flex;flex-direction:column;padding-top:min(env(safe-area-inset-top,0px),8px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.screen{display:none;height:100%;flex-direction:column;gap:8px;padding:4px 12px 10px;overflow:hidden}.screen.active{display:flex}
 
 /* ==== إصلاح التمرير والتداخل في جميع الصفحات و APK ==== */
 #mypage,#admin,#members{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
@@ -33,15 +33,14 @@ button{border:0;background:none;color:inherit;cursor:pointer;font-family:inherit
 /* ======================================== */
 
 .card{background:linear-gradient(160deg,rgba(15,58,48,.88),rgba(5,28,23,.98));border:1px solid rgba(230,195,115,.24);box-shadow:0 8px 22px rgba(0,0,0,.35);border-radius:22px}
-.hero{border-radius:26px;padding:12px 16px 14px;text-align:center;flex-shrink:0;position:relative;overflow:hidden}
-.hero::before,.hero::after{content:'✦';position:absolute;top:11px;color:rgba(230,195,115,.5);font-size:13px}.hero::before{right:16px}.hero::after{left:16px}
-.basmala{font-size:12px;color:#e6c373;font-weight:700;letter-spacing:.3px;margin-bottom:6px;opacity:.92}
-.line{width:52px;height:3px;border-radius:99px;margin:0 auto 10px;background:linear-gradient(90deg,transparent,rgba(230,195,115,.75),transparent)}
-.emblem{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#12483b,#051c17 76%);border:1.5px solid rgba(230,195,115,.85);box-shadow:0 0 0 5px rgba(230,195,115,.08),0 12px 24px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;margin:8px auto 10px;user-select:none;-webkit-user-select:none;position:relative}
-.emblem::before{content:'';position:absolute;inset:-8px;border-radius:50%;border:1.5px dashed rgba(230,195,115,.45);animation:spin 40s linear infinite}
+.hero{border-radius:26px;padding:16px 16px 15px;text-align:center;flex-shrink:0;position:relative;overflow:hidden}
+.hero::before,.hero::after{content:'✦';position:absolute;top:14px;color:rgba(230,195,115,.5);font-size:14px}.hero::before{right:18px}.hero::after{left:18px}
+.line{width:56px;height:4px;border-radius:99px;margin:0 auto 10px;background:linear-gradient(90deg,transparent,rgba(230,195,115,.75),transparent)}
+.emblem{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#12483b,#051c17 76%);border:1.5px solid rgba(230,195,115,.85);box-shadow:0 0 0 5px rgba(230,195,115,.08),0 12px 24px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;user-select:none;-webkit-user-select:none;position:relative}
+.emblem::before{content:'';position:absolute;inset:-10px;border-radius:50%;border:1.5px dashed rgba(230,195,115,.45);animation:spin 40s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}.emblem svg{width:100%;height:100%;padding:9px}
-h1{font-size:20px;font-weight:900;line-height:1.45}h1 span{color:#e6c373;font-size:14px}
-.sub{font-size:12px;color:#9bc0b5;font-weight:600;margin-top:4px}
+h1{font-size:20px;font-weight:900;line-height:1.5}h1 span{color:#e6c373;font-size:14px}
+.sub{font-size:12px;color:#9bc0b5;font-weight:600;margin-top:5px}
 .two,.tiles2,.bottom2,.foot2,.top2,.period{display:grid;grid-template-columns:1fr 1fr;gap:10px;flex-shrink:0}
 .two{flex:1;min-height:0}.period,.top2{gap:8px}
 .tile{border-radius:24px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center;position:relative;overflow:hidden}
@@ -169,9 +168,7 @@ textarea::placeholder{color:#9bc0b5;line-height:1.9}
 </div></div>
 <div id="app">
 <section id="home" class="screen active">
-<div class="card hero">
-<div class="basmala">بسم الله الرحمن الرحيم</div>
-<div class="line"></div>
+<div class="card hero"><div class="line"></div>
 <div class="emblem" onpointerdown="logoPress()" onpointerup="logoRelease()" onpointerleave="logoRelease()" oncontextmenu="return false"><svg viewBox="0 0 200 200"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".5" stop-color="#e6c373"/><stop offset="1" stop-color="#c89d47"/></linearGradient></defs><circle cx="100" cy="100" r="83" fill="none" stroke="url(#g)" stroke-width="1.5" stroke-dasharray="3 6"/><path d="M48 156 L48 106 C48 68 74 44 100 26 C126 44 152 68 152 106 L152 156" fill="none" stroke="url(#g)" stroke-width="3.4" stroke-linecap="round"/><path d="M122 82 L86 82 L83 102 C89 98 96 96 103 96 C118 96 128 106 128 120 C128 135 117 146 100 146 C85 146 74 139 70 128 L82 124 C85 131 92 135 100 135 C109 135 116 129 116 120 C116 112 109 107 100 107 C93 107 87 110 83 115 L72 112 L77 70 L122 70 Z" fill="url(#g)"/></svg></div>
 <h1>مشروع الـ 5 آلاف لموكب<br>الإمام الحسين <span>(ع)</span> المركزي</h1>
 <p class="sub">❖ تبرع شهري مستمر لإعمار الحسينية ودعم الموكب ❖</p></div>
@@ -328,7 +325,7 @@ textarea::placeholder{color:#9bc0b5;line-height:1.9}
 <div id="toast"></div>
 <script>
 const firebaseConfig={apiKey:"AIzaSyAsmi-9kJ9kBbL2y14J9PAqmp8oQs90PRk",authDomain:"five-thousand-project.firebaseapp.com",projectId:"five-thousand-project",storageBucket:"five-thousand-project.firebasestorage.app",messagingSenderId:"773753493556",appId:"1:773753493556:web:c9d2c20069b6f38b059261"};
-let db=null,auth=null,cloudReady=false,cloudStarted=false,pushTimer=null;
+let db=null,auth=null,cloudReady=false,cloudStarted=false,pushTimer=null,localDirtyUntil=0,lastPeriodSig='';
 try{firebase.initializeApp(firebaseConfig);db=firebase.firestore();auth=firebase.auth();
 db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const KEY='project5000_husseini_v9';
@@ -363,13 +360,17 @@ const period=()=>periodOf(cur());
 function saveLocal(){const d=JSON.stringify(S);localStorage.setItem(KEY,d);localStorage.setItem(KEY+'_autobackup',d)}
 function cloudPush(){if(!db||!cloudReady)return;clearTimeout(pushTimer);
 pushTimer=setTimeout(()=>{try{
+const ids=new Set(S.members.map(m=>m.id));
 S.members.forEach(mem=>db.collection('p5000_members').doc(mem.id)
 .set({json:JSON.stringify(mem),updatedAt:Date.now()}));
+db.collection('p5000_members').get().then(snap=>{
+snap.forEach(doc=>{if(!ids.has(doc.id))doc.ref.delete().catch(()=>{})});
+}).catch(()=>{});
 db.collection('p5000_meta').doc('main')
 .set({devPin:S.devPin,log:JSON.stringify(S.log),updatedAt:S.updatedAt||'',lastBackupAt:S.lastBackupAt||''});
 }catch(e){}},400)}
 function cloudDelete(id){if(db)db.collection('p5000_members').doc(id).delete().catch(()=>{})}
-function save(t){pdfReady=null;if(t)S.updatedAt=new Date().toISOString();saveLocal();cloudPush()}
+function save(t){pdfReady=null;localDirtyUntil=Date.now()+2500;if(t)S.updatedAt=new Date().toISOString();saveLocal();cloudPush()}
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>$('toast').style.display='none',3000)}
 let logoTimer=null;
 function logoPress(){logoTimer=setTimeout(()=>{if(navigator.vibrate)navigator.vibrate(40);askPin()},900)}
@@ -475,11 +476,10 @@ sec=firebase.initializeApp(firebaseConfig,'sec'+Date.now());
 await sec.auth().createUserWithEmailAndPassword(em,syncPw);
 await sec.auth().signOut();
 }catch(e){
-if(e.code!=='auth/email-already-in-use'){
 btn.disabled=false;btn.textContent='إضافة العضو';
 if(sec)try{await sec.delete()}catch(_){}
+if(e.code==='auth/email-already-in-use')return toast('هذا الإيميل مسجل مسبقاً في المزامنة، اختر إيميل آخر');
 return toast(e.code==='auth/network-request-failed'?'ما كو نت، شغّل النت وحاول مرة ثانية':'ما كدر ينشئ الحساب: '+e.code);
-}
 }
 if(sec)try{await sec.delete()}catch(_){}
 S.members.push({id:'m'+Date.now(),name:n,email:em,avatar:'',archived:false,pin:pin,years:{}});
@@ -516,11 +516,18 @@ function pinTaken(v,ex){return S.members.some(x=>x.id!==ex&&!x.archived&&x.pin==
 function resetMemberPin(id){const mem=S.members.find(x=>x.id===id);mem.pin='';
 logEvent('تصفير رمز العضو: '+mem.name);save();render();refreshDevOps();toast('تصفّر رمز '+mem.name)}
 function refreshDevOps(){if($('sheetTitle').textContent==='إجراءات الأعضاء')$('sheetBody').innerHTML=devOpsHtml()}
+function syncPeriodSelects(){
+const years=yearsList(),sig=years.join(',');
+if(sig!==lastPeriodSig){
+const mo=MONTHS.map((m,i)=>`<option value="${i+1}">${m}</option>`).join('');
+const ys=years.map(y=>`<option value="${y}">${y}</option>`).join('');
+['monthSel','monthSel2','monthSel3'].forEach(id=>$(id).innerHTML=mo);
+['yearSel','yearSel2','yearSel3'].forEach(id=>$(id).innerHTML=ys);
+lastPeriodSig=sig}
+['monthSel','monthSel2','monthSel3'].forEach(id=>$(id).value=String(S.m));
+['yearSel','yearSel2','yearSel3'].forEach(id=>$(id).value=String(S.y))}
 function render(){
-const mo=MONTHS.map((m,i)=>`<option value="${i+1}" ${S.m==i+1?'selected':''}>${m}</option>`).join('');
-const ys=yearsList().map(y=>`<option ${S.y==y?'selected':''}>${y}</option>`).join('');
-$('monthSel').innerHTML=mo;$('yearSel').innerHTML=ys;$('monthSel2').innerHTML=mo;$('yearSel2').innerHTML=ys;
-$('monthSel3').innerHTML=mo;$('yearSel3').innerHTML=ys;
+syncPeriodSelects();
 $('memberName').textContent=cur().name;$('mMemberName').textContent=cur().name;
 $('avatarImg2').style.display=cur().avatar?'block':'none';
 $('avatarIcon2').style.display=cur().avatar?'none':'block';
@@ -718,7 +725,7 @@ if(kind==='addMember'){title='إضافة عضو';html=`<div class="stack">
 <div class="fld"><label>إيميل المزامنة</label><input id="newMemberEmail" type="email" placeholder="hassan@five.local" style="direction:ltr;text-align:left"></div>
 <div class="fld"><label>رمز المزامنة (6 أحرف أو أرقام على الأقل)</label><input id="newMemberSyncPass" type="password" placeholder="••••••••" style="direction:ltr;text-align:left"></div>
 <div class="fld"><label>تأكيد رمز المزامنة</label><input id="newMemberSyncPass2" type="password" placeholder="••••••••" style="direction:ltr;text-align:left"></div>
-<div class="fld"><label>رمز صفحته الخاصة (رقمان)</label><input id="newMemberPin" type="number" maxlength="2" placeholder="مثال: 33" style="text-align:center;font-size:24px;font-weight:900;letter-spacing:.4em"></div>
+<div class="fld"><label>رمز صفحته الخاصة (رقمان)</label><input id="newMemberPin" type="text" inputmode="numeric" maxlength="2" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,2)" placeholder="مثال: 33" style="text-align:center;font-size:24px;font-weight:900;letter-spacing:.4em"></div>
 <button class="btn" id="addMemberBtn" onclick="addMember()">إضافة العضو</button>
 <div class="hint">ينشأ حساب مزامنته تلقائياً باستخدام رمز المزامنة الذي اخترته<br>والصورة بعدين بالضغط على دائرة صورته</div></div>`}
 if(kind==='devOps'){title='إجراءات الأعضاء';html=devOpsHtml()}
@@ -726,7 +733,7 @@ if(kind==='log'){title='سجل العمليات';
 html=S.log.length?S.log.map(x=>`<div class="row"><span style="font-weight:700;line-height:1.6">${esc(x.t)}<br><small style="color:#9bc0b5">${new Date(x.at).toLocaleString('ar-IQ',{day:'numeric',month:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})}</small></span></div>`).join('')
 :'<div class="row" style="color:#9bc0b5">لا توجد عمليات بعد</div>'}
 if(kind==='devPin'){title='رمز المطور';
-html=`<div class="stack"><input id="newDevPin" type="number" placeholder="رمز المطور الجديد"><button class="btn" onclick="setDevPin()">حفظ الرمز</button>
+html=`<div class="stack"><input id="newDevPin" type="text" inputmode="numeric" oninput="this.value=this.value.replace(/\\D/g,'')" placeholder="رمز المطور الجديد"><button class="btn" onclick="setDevPin()">حفظ الرمز</button>
 <button class="linkBtn" onclick="forgotDevPin()">نسيت الرمز؟ سؤال الأمان</button></div>`}
 if(kind==='addP'){title='إضافة مشارك';html=`<div class="stack">
 <textarea id="pNames" rows="4" placeholder="اكتب اسم المشترك هنا...&#10;أو الصق مجموعة أسماء، كل اسم بسطر"></textarea>
@@ -739,7 +746,7 @@ if(kind==='addE'){title='صرف جديد';html=`<div class="stack">
 if(kind==='ops'){title='إجراء العمليات';html=opsHtml()}
 if(kind==='pin'){title='تغيير رمزي';html=`<div class="stack">
 <div style="text-align:center;color:#9bc0b5;font-size:12px">${esc(cur().name)}</div>
-<input id="newPin2" type="number" maxlength="2" placeholder="الرمز الجديد" style="text-align:center;font-size:28px;font-weight:900;letter-spacing:.4em">
+<input id="newPin2" type="text" inputmode="numeric" maxlength="2" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,2)" placeholder="الرمز الجديد" style="text-align:center;font-size:28px;font-weight:900;letter-spacing:.4em">
 <button class="btn" onclick="setPin2()">حفظ الرمز</button></div>`}
 const wasOpen=$('sheetModal').classList.contains('open');
 $('sheetTitle').textContent=title;$('sheetBody').innerHTML=html;$('sheetModal').classList.add('open');
@@ -773,7 +780,7 @@ function yearRows(){const map=new Map();
 actMembers().forEach(mem=>{const yr=(mem.years||{})[S.y]||{};
 for(let m=1;m<=12;m++){const p=yr[m];if(!p)continue;
 (p.participants||[]).filter(x=>!x.archived).forEach(x=>{
-const k=norm(x.name);if(!map.has(k))map.set(k,{name:x.name,months:Array(12).fill(0)});
+const k=mem.id+'::'+norm(x.name);if(!map.has(k))map.set(k,{name:x.name,months:Array(12).fill(0)});
 map.get(k).months[m-1]+=+x.amount||0})}});
 return[...map.values()]}
 function pdfTotals(){if(pdfPersonal){const p=period(),list=p.participants.filter(x=>!x.archived);
@@ -958,11 +965,15 @@ const b64=await blobToBase64(file);
 const {Filesystem,Share,Directory}=Capacitor.Plugins;
 const saved=await Filesystem.writeFile({path:file.name,data:b64,directory:Directory.Cache});
 await Share.share({title:file.name,url:saved.uri,dialogTitle:'طباعة أو مشاركة PDF'});return}
-if(!window.open(URL.createObjectURL(file),'_blank'))downloadFile(file)
+const url=URL.createObjectURL(file);
+const win=window.open(url,'_blank');
+if(!win)downloadFile(file);
+setTimeout(()=>URL.revokeObjectURL(url),15000)
 }catch(e){toast('ما كدر يجهز الـPDF، جرّب مرة ثانية')}}
 function startCloud(){if(!db||cloudStarted)return;cloudStarted=true;
 db.collection('p5000_members').onSnapshot(snap=>{
 if(snap.empty){cloudReady=true;cloudPush();return}
+if(Date.now()<localDirtyUntil){cloudReady=true;return}
 const remote=[];
 snap.forEach(d=>{try{remote.push(JSON.parse(d.data().json))}catch(e){}});
 if(remote.length){S.members=remote;fixEmails();
@@ -972,7 +983,7 @@ saveLocal();render()}
 cloudReady=true;
 },err=>{cloudReady=true;toast('المزامنة ما اشتغلت، تأكد من النت وقواعد Firebase')});
 db.collection('p5000_meta').doc('main').onSnapshot(d=>{
-if(!d.exists)return;const m=d.data();
+if(!d.exists||Date.now()<localDirtyUntil)return;const m=d.data();
 if(m.devPin)S.devPin=m.devPin;
 try{S.log=JSON.parse(m.log||'[]')}catch(e){}
 if(m.updatedAt)S.updatedAt=m.updatedAt;
@@ -991,7 +1002,7 @@ function setMemberPin(id){pinTargetId=id;const mem=S.members.find(x=>x.id===id);
 $('sheetTitle').textContent='تعيين رمز عضو';
 $('sheetBody').innerHTML=`<div class="stack">
 <div style="text-align:center;color:#9bc0b5;font-size:13px;font-weight:800">${esc(mem.name)}</div>
-<input id="devMemberPin" type="number" maxlength="2" placeholder="الرمز الجديد" value="${mem.pin||''}" style="text-align:center;font-size:28px;font-weight:900;letter-spacing:.4em">
+<input id="devMemberPin" type="text" inputmode="numeric" maxlength="2" oninput="this.value=this.value.replace(/\\D/g,'').slice(0,2)" placeholder="الرمز الجديد" value="${mem.pin||''}" style="text-align:center;font-size:28px;font-weight:900;letter-spacing:.4em">
 <button class="btn" onclick="saveMemberPin()">حفظ الرمز</button>
 <button class="btn2" onclick="openSheet('devOps')">رجوع للإجراءات</button></div>`;
 setTimeout(()=>$('devMemberPin').focus(),100)}
