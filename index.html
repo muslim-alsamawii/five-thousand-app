@@ -786,17 +786,19 @@ return[...map.values()]}
 function pdfTotals(){if(pdfPersonal){const p=period(),list=p.participants.filter(x=>!x.archived);
 return{list,exp:p.expenses.reduce((a,x)=>a+ +x.amount,0),collected:list.reduce((a,x)=>a+ +x.amount,0)}}
 const all=allData();return{list:all.list,exp:all.exp,collected:all.collected}}
+function safeFilePart(s){return String(s||'').trim().replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,'-')||'report'}
 function openShare(title){pdfReady=null;$('shareTitle').textContent=title;
 $('shareStatus').textContent='جاري تجهيز الملف...';
 $('shareModal').classList.add('open');navPush();
 makePdfFile().then(function(){$('shareStatus').textContent='الملف جاهز ✅ اختار شتريد تسوي بيه'})
-.catch(function(){$('shareStatus').textContent='اختار شتريد تسوي بملف الـPDF'})}
+.catch(function(err){const msg=(err&&err.message)?err.message:'تعذر تجهيز الملف';
+$('shareStatus').textContent='تنبيه: '+msg;toast('مشكلة في تجهيز PDF: '+msg)})}
 function pdf(personal){pdfPersonal=!!personal;pdfYear=false;
 openShare(pdfPersonal?'محصلتي':'محصلة '+MONTHS[S.m-1]+' '+S.y)}
 function devPdf(){pdfPersonal=false;pdfYear=true;openShare('كشف سنة '+S.y)}
 function closeShare(){closeModal('shareModal')}
 function pdfFileName(){if(pdfYear)return'كشف-سنة-'+S.y+'.pdf';
-return(pdfPersonal?'محصلة-'+cur().name:'محصلة-الشهر')+'-'+S.y+'-'+S.m+'.pdf'}
+return(pdfPersonal?'محصلة-'+safeFilePart(cur().name):'محصلة-الشهر')+'-'+S.y+'-'+S.m+'.pdf'}
 function fitText(ctx,text,maxW){text=String(text||'');
 if(ctx.measureText(text).width<=maxW)return text;
 while(text.length>1&&ctx.measureText(text+'…').width>maxW)text=text.slice(0,-1);return text+'…'}
@@ -849,7 +851,7 @@ ctx.fillStyle='#222';ctx.font='900 17px Tahoma,Arial';ctx.fillText(fmt(vals[i])+
 return cv}
 function drawYearPage(chunk,ci,pages,totals,isLast){
 const W=1122,H=794,cv=document.createElement('canvas');
-cv.width=3508;cv.height=2480;const ctx=cv.getContext('2d');ctx.scale(3508/W,2480/H);
+cv.width=2600;cv.height=1838;const ctx=cv.getContext('2d');ctx.scale(2600/W,1838/H);
 ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
 ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='middle';
 ctx.fillStyle='#0b4f3a';ctx.font='900 30px Tahoma,Arial';ctx.fillText('مشروع الـ ٥ آلاف',W/2,42);
@@ -909,7 +911,7 @@ rows.forEach(x=>x.months.forEach((v,m)=>totals[m]+=v));
 const jpegs=[];
 for(let i=0;i<chunks.length;i++)
 jpegs.push(await canvasJpeg(drawYearPage(chunks[i],i,chunks.length,totals,i===chunks.length-1)));
-return new File([buildPdf(jpegs,3508,2480,true)],pdfFileName(),{type:'application/pdf'})}
+return new File([buildPdf(jpegs,2600,1838,true)],pdfFileName(),{type:'application/pdf'})}
 const t=pdfTotals(),list=t.list,exp=t.exp,collected=t.collected,chunks=[];
 for(let i=0;i<list.length;i+=40)chunks.push(list.slice(i,i+40));
 if(!chunks.length)chunks.push([]);
