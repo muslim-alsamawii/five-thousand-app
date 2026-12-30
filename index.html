@@ -13,24 +13,19 @@ button{border:0;background:none;color:inherit;cursor:pointer;font-family:inherit
 #app{height:100dvh;max-width:460px;margin:auto;display:flex;flex-direction:column;padding-top:min(env(safe-area-inset-top,0px),8px);padding-bottom:env(safe-area-inset-bottom,0px)}
 .screen{display:none;height:100%;flex-direction:column;gap:8px;padding:4px 12px 10px;overflow:hidden}.screen.active{display:flex}
 
-/* ==== إصلاح التمرير والتداخل في جميع الصفحات و APK ==== */
 #mypage,#admin,#members{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
 #mypage .footBtn:last-child{margin-bottom:16px}
 #admin > *,#members > *{flex-shrink:0}
 #admin .scroll{overflow:visible !important;flex:none !important;min-height:0 !important;max-height:none !important}
 #admin #devSearch{margin:0;flex-shrink:0}
 
-/* ==== واجهة الأعضاء: المصروفات بحجم قريب من PDF + سحب داخلي ==== */
 #members .cols{flex:none;min-height:0;align-items:stretch}
 #members .expbox{height:auto;max-height:none;overflow:hidden;min-height:0}
 #members #eList{max-height:220px;overflow-y:auto;flex:none;-webkit-overflow-scrolling:touch}
 #members .pdf2{margin-top:6px}
-/* ======================================================= */
 
-/* ==== توحيد أبعاد أزرار صفحتي الخاصة ==== */
 #mypage .foot2{align-items:stretch}
 #mypage .foot2 .footBtn{height:100%;min-height:46px;display:flex;align-items:center;justify-content:center;padding:11px 10px;line-height:1.4}
-/* ======================================== */
 
 .card{background:linear-gradient(160deg,rgba(15,58,48,.88),rgba(5,28,23,.98));border:1px solid rgba(230,195,115,.24);box-shadow:0 8px 22px rgba(0,0,0,.35);border-radius:22px}
 .hero{border-radius:26px;padding:16px 16px 15px;text-align:center;flex-shrink:0;position:relative;overflow:hidden}
@@ -321,18 +316,31 @@ textarea::placeholder{color:#9bc0b5;line-height:1.9}
 <button class="shareBtn" onclick="savePdfFile()"><span>💾</span>حفظ</button>
 <button class="shareBtn" onclick="printPdfFile()"><span>🖨️</span>طباعة</button></div>
 <div style="font-size:11px;color:#9bc0b5">المشاركة ترسل ملف الـPDF نفسه، وبدون نت</div>
-<button class="btn2" onclick="closeShare()">إلغاء</button></div></div>
+<button class="btn2" onclick="closeShare()">إغلاق</button></div></div>
 <div id="toast"></div>
 <script>
 const firebaseConfig={apiKey:"AIzaSyAsmi-9kJ9kBbL2y14J9PAqmp8oQs90PRk",authDomain:"five-thousand-project.firebaseapp.com",projectId:"five-thousand-project",storageBucket:"five-thousand-project.firebasestorage.app",messagingSenderId:"773753493556",appId:"1:773753493556:web:c9d2c20069b6f38b059261"};
-let db=null,auth=null,cloudReady=false,cloudStarted=false,pushTimer=null,localDirtyUntil=0,lastPeriodSig='';
+let db=null,auth=null,cloudReady=false,cloudStarted=false,pushTimer=null,localDirtyUntil=0,devPinDirtyUntil=0,lastPeriodSig='';
 try{firebase.initializeApp(firebaseConfig);db=firebase.firestore();auth=firebase.auth();
 db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const KEY='project5000_husseini_v9';
 const MONTHS=['يناير 1','فبراير 2','مارس 3','أبريل 4','مايو 5','يونيو 6','يوليو 7','أغسطس 8','سبتمبر 9','أكتوبر 10','نوفمبر 11','ديسمبر 12'];
-let S,pdfReady=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S)S={y:2026,m:12};
-if(!S.devPin)S.devPin='1234';if(!S.y)S.y=2026;if(!S.m)S.m=12;if(!S.log)S.log=[];
+
+/* قاعدة أول 15 يوماً: توجيه الفترة الافتراضية إلى الشهر السابق */
+function gracePeriod(d=new Date()){
+  let y=d.getFullYear(),m=d.getMonth()+1;
+  if(d.getDate()<=15){m-=1;if(m<1){m=12;y-=1}}
+  return{y,m};
+}
+
+let S,pdfReady=null;
+const hadSaved=!!localStorage.getItem(KEY);
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S){const gp=gracePeriod();S={y:gp.y,m:gp.m}}
+if(!S.devPin)S.devPin='1234';
+if(!S.y||!S.m){const gp=gracePeriod();if(!S.y)S.y=gp.y;if(!S.m)S.m=gp.m}
+if(!hadSaved){const gp=gracePeriod();S.y=gp.y;S.m=gp.m}
+if(!S.log)S.log=[];
 if(!S.members){S.members=[{id:'m1',name:S.memberName||'علي سلمان ابو الهيل',avatar:S.avatar||'',archived:false,pin:'',years:S.years||{}}];S.activeId='m1';delete S.years;delete S.memberName;delete S.avatar}
 if(!S.members.find(x=>x.id===S.activeId))S.activeId=(S.members.find(x=>!x.archived)||S.members[0]).id;
 const OLD_EMAILS={'رائد حبيب محمد':'raed@five.local','محمد كامل زغير':'mohammed@five.local','علي سلمان ابو الهيل':'ali@five.local'};
@@ -367,10 +375,10 @@ db.collection('p5000_members').get().then(snap=>{
 snap.forEach(doc=>{if(!ids.has(doc.id))doc.ref.delete().catch(()=>{})});
 }).catch(()=>{});
 db.collection('p5000_meta').doc('main')
-.set({devPin:S.devPin,log:JSON.stringify(S.log),updatedAt:S.updatedAt||'',lastBackupAt:S.lastBackupAt||''});
+.set({devPin:S.devPin,log:JSON.stringify(S.log),updatedAt:S.updatedAt||'',lastBackupAt:S.lastBackupAt||''},{merge:true});
 }catch(e){}},400)}
 function cloudDelete(id){if(db)db.collection('p5000_members').doc(id).delete().catch(()=>{})}
-function save(t){pdfReady=null;localDirtyUntil=Date.now()+2500;if(t)S.updatedAt=new Date().toISOString();saveLocal();cloudPush()}
+function save(t){pdfReady=null;localDirtyUntil=Date.now()+3500;if(t)S.updatedAt=new Date().toISOString();saveLocal();cloudPush()}
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>$('toast').style.display='none',3000)}
 let logoTimer=null;
 function logoPress(){logoTimer=setTimeout(()=>{if(navigator.vibrate)navigator.vibrate(40);askPin()},900)}
@@ -401,14 +409,27 @@ if(a&&a.id!=='home'){show('home');return true}
 return false};
 function askPin(){$('pinIn').value='';$('pinModal').classList.add('open');navPush();setTimeout(()=>$('pinIn').focus(),100)}
 function closePin(){closeModal('pinModal')}
-function checkPin(){$('pinIn').blur();if(!auth||!auth.currentUser||auth.currentUser.email!=='gfg237533@gmail.com'||$('pinIn').value!==S.devPin)return toast('رمز المطور غير صحيح');
-hideModal('pinModal');navReplaceNext=true;go('admin')}
+function isDevAccount(){return !!(auth&&auth.currentUser&&(auth.currentUser.email||'').toLowerCase()==='gfg237533@gmail.com')}
+function checkPin(){
+  $('pinIn').blur();
+  const entered=$('pinIn').value.trim();
+  if(!isDevAccount())return toast('الدخول للمطور يتطلب حساب gfg237533@gmail.com');
+  if(entered!==String(S.devPin||''))return toast('رمز المطور غير صحيح');
+  hideModal('pinModal');navReplaceNext=true;go('admin');
+}
 function normAnswer(s){return String(s||'').trim().replace(/[ً-ٰـ]/g,'').replace(/ة/g,'ه').replace(/\s+/g,' ')}
-function forgotDevPin(){const a=prompt('سؤال الأمان: ماهو اسم امك؟');if(a===null)return;
-if(normAnswer(a)!=='ورده')return toast('الجواب غير صحيح');
-const v=prompt('الجواب صحيح ✅\nاكتب رمز المطور الجديد (4 أرقام على الأقل)');if(v===null)return;
-if(v.trim().length<4)return toast('الرمز 4 أرقام على الأقل');
-S.devPin=v.trim();logEvent('استبدال رمز المطور بسؤال الأمان');save();toast('تم استبدال رمز المطور')}
+function forgotDevPin(){
+  const a=prompt('سؤال الأمان: ماهو اسم امك؟');if(a===null)return;
+  if(normAnswer(a)!=='ورده')return toast('الجواب غير صحيح');
+  const v=prompt('الجواب صحيح ✅\nاكتب رمز المطور الجديد (4 أرقام على الأقل)');if(v===null)return;
+  const clean=v.trim();
+  if(clean.length<4)return toast('الرمز 4 أرقام على الأقل');
+  S.devPin=clean;
+  devPinDirtyUntil=Date.now()+15000;
+  logEvent('استبدال رمز المطور بسؤال الأمان');
+  save(true);
+  toast('تم استبدال رمز المطور');
+}
 $('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')checkPin()});
 function chg(){S.m=+$('monthSel').value;S.y=+$('yearSel').value;save();render()}
 function chg2(){S.m=+$('monthSel2').value;S.y=+$('yearSel2').value;save();render()}
@@ -643,7 +664,8 @@ if(!hits.length){$('opPinIn').value='';return toast('الرمز غير صحيح'
 if(hits.length>1){$('opPinIn').value='';return toast('هذا الرمز مكرر، غيّروه من الإجراءات')}
 hideModal('opPinModal');navReplaceNext=true;enterMember(hits[0].id);return}
 $('opPinIn').blur();
-if(pendingPin==='devPin'&&(!auth||!auth.currentUser||auth.currentUser.email!=='gfg237533@gmail.com'))return toast('الرمز غير صحيح');if(v!==(pendingPin==='devPin'?S.devPin:cur().pin))return toast('الرمز غير صحيح');
+if(pendingPin==='devPin'&&!isDevAccount())return toast('الدخول للمطور يتطلب حساب gfg237533@gmail.com');
+if(v!==(pendingPin==='devPin'?String(S.devPin||''):cur().pin))return toast('الرمز غير صحيح');
 const a=pendingOp;pendingOp=null;hideModal('opPinModal');
 navReplaceNext=true;if(a)a();navReplaceNext=false}
 $('opPinIn').addEventListener('keydown',e=>{if(e.key==='Enter')checkOpPin()});
@@ -773,7 +795,7 @@ if(pinTaken(v,cur().id))return toast('هذا الرمز مستعمل لعضو ث
 cur().pin=v;save();closeSheet();toast('تم تغيير رمزك')}
 function setDevPin(){const v=$('newDevPin').value.trim();
 if(v.length<4)return toast('الرمز 4 أرقام على الأقل');
-S.devPin=v;logEvent('تغيير رمز المطور');save();closeSheet();toast('تم تغيير رمز المطور')}
+S.devPin=v;devPinDirtyUntil=Date.now()+15000;logEvent('تغيير رمز المطور');save(true);closeSheet();toast('تم تغيير رمز المطور')}
 let pdfPersonal=false,pdfYear=false;
 const MONTH_COLORS=['#c62828','#ef6c00','#f9a825','#558b2f','#00838f','#1565c0','#4527a0','#6a1b9a','#ad1457','#4e342e','#37474f','#00695c'];
 function yearRows(){const map=new Map();
@@ -986,7 +1008,7 @@ cloudReady=true;
 },err=>{cloudReady=true;toast('المزامنة ما اشتغلت، تأكد من النت وقواعد Firebase')});
 db.collection('p5000_meta').doc('main').onSnapshot(d=>{
 if(!d.exists||Date.now()<localDirtyUntil)return;const m=d.data();
-if(m.devPin)S.devPin=m.devPin;
+if(m.devPin&&Date.now()>=devPinDirtyUntil)S.devPin=String(m.devPin);
 try{S.log=JSON.parse(m.log||'[]')}catch(e){}
 if(m.updatedAt)S.updatedAt=m.updatedAt;
 if(m.lastBackupAt)S.lastBackupAt=m.lastBackupAt;
