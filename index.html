@@ -326,20 +326,21 @@ db.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
 const KEY='project5000_husseini_v9';
 const MONTHS=['يناير 1','فبراير 2','مارس 3','أبريل 4','مايو 5','يونيو 6','يوليو 7','أغسطس 8','سبتمبر 9','أكتوبر 10','نوفمبر 11','ديسمبر 12'];
 
-/* قاعدة أول 15 يوماً: توجيه الفترة الافتراضية إلى الشهر السابق */
-function gracePeriod(d=new Date()){
+/* قاعدة المحصلة: 1 إلى 15 يتبع الشهر السابق، 16 إلى نهاية الشهر يتبع الشهر الحالي */
+function campaignPeriod(d=new Date()){
+  const day=d.getDate();
   let y=d.getFullYear(),m=d.getMonth()+1;
-  if(d.getDate()<=15){m-=1;if(m<1){m=12;y-=1}}
+  if(day<=15){m-=1;if(m<1){m=12;y-=1}}
   return{y,m};
 }
 
 let S,pdfReady=null;
 const hadSaved=!!localStorage.getItem(KEY);
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S){const gp=gracePeriod();S={y:gp.y,m:gp.m}}
+if(!S){const cp=campaignPeriod();S={y:cp.y,m:cp.m}}
 if(!S.devPin)S.devPin='1234';
-if(!S.y||!S.m){const gp=gracePeriod();if(!S.y)S.y=gp.y;if(!S.m)S.m=gp.m}
-if(!hadSaved){const gp=gracePeriod();S.y=gp.y;S.m=gp.m}
+if(!S.y||!S.m){const cp=campaignPeriod();if(!S.y)S.y=cp.y;if(!S.m)S.m=cp.m}
+if(!hadSaved){const cp=campaignPeriod();S.y=cp.y;S.m=cp.m}
 if(!S.log)S.log=[];
 if(!S.members){S.members=[{id:'m1',name:S.memberName||'علي سلمان ابو الهيل',avatar:S.avatar||'',archived:false,pin:'',years:S.years||{}}];S.activeId='m1';delete S.years;delete S.memberName;delete S.avatar}
 if(!S.members.find(x=>x.id===S.activeId))S.activeId=(S.members.find(x=>!x.archived)||S.members[0]).id;
@@ -349,21 +350,22 @@ fixEmails();
 const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString('en-US');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fdate=d=>{if(!d)return'';const p=String(d).split('-');return p.length===3?`${+p[2]}/${+p[1]}/${+p[0]}`:d};
-const todayStr=()=>new Date().toISOString().slice(0,10);
+const todayStr=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const norm=s=>String(s||'').trim().replace(/\s+/g,' ');
 const cur=()=>S.members.find(x=>x.id===S.activeId)||S.members[0];
 const actMembers=()=>S.members.filter(x=>!x.archived);
 function logEvent(t){S.log.unshift({t,at:new Date().toISOString()});S.log=S.log.slice(0,100)}
 function yearsList(){const set=new Set();for(let y=2026;y<=new Date().getFullYear()+5;y++)set.add(y);
 S.members.forEach(mem=>Object.keys(mem.years).forEach(y=>set.add(+y)));set.add(+S.y);return[...set].sort((a,b)=>a-b)}
-function prevPeriod(mem){let best=null,bk=-1;
+function prevPeriodFor(mem,y,m){let best=null,bk=-1;
 Object.keys(mem.years).forEach(yy=>Object.keys(mem.years[yy]||{}).forEach(mm=>{
-const k=+yy*12+ +mm;if(k<+S.y*12+ +S.m&&k>bk){bk=k;best=mem.years[yy][mm]}}));return best}
-function periodOf(mem){mem.years[S.y]=mem.years[S.y]||{};let p=mem.years[S.y][S.m];
-if(!p){p={participants:[],expenses:[]};const prev=prevPeriod(mem);
+const k=+yy*12+ +mm;if(k<+y*12+ +m&&k>bk){bk=k;best=mem.years[yy][mm]}}));return best}
+function periodOfFor(mem,y,m){mem.years[y]=mem.years[y]||{};let p=mem.years[y][m];
+if(!p){p={participants:[],expenses:[]};const prev=prevPeriodFor(mem,y,m);
 if(prev)p.participants=(prev.participants||[]).map(x=>({name:x.name,amount:0,method:'cash',receiver:mem.name,date:'',archived:!!x.archived}));
-mem.years[S.y][S.m]=p}
+mem.years[y][m]=p}
 p.participants=p.participants||[];p.expenses=p.expenses||[];return p}
+const periodOf=mem=>periodOfFor(mem,S.y,S.m);
 const period=()=>periodOf(cur());
 function saveLocal(){const d=JSON.stringify(S);localStorage.setItem(KEY,d);localStorage.setItem(KEY+'_autobackup',d)}
 function cloudPush(){if(!db||!cloudReady)return;clearTimeout(pushTimer);
@@ -726,11 +728,31 @@ $('payNames').textContent=idxs.map(i=>p.participants[i].name).join('، ');
 $('payAmt').value=5000;$('payModal').classList.add('open');navPush();
 setTimeout(()=>{$('payAmt').focus();$('payAmt').select()},100)}
 function closePay(){closeModal('payModal')}
-function confirmPay(){const amt=+$('payAmt').value;if(!amt)return toast('اكتب المبلغ');
-if(!payMethod)return toast('اختار نقداً لو بطاقة دفع');const p=period();
-payTargets.forEach(i=>{const x=p.participants[i];x.amount=+x.amount+amt;x.method=payMethod;x.date=todayStr();x.receiver=cur().name});
-save(true);render();closePay();cancelSel();
-toast('تم دفع '+fmt(amt)+' د.ع '+(payMethod==='card'?'بطاقة':'نقداً')+' لـ '+payTargets.length)}
+function confirmPay(){
+  const amt=+$('payAmt').value;if(!amt)return toast('اكتب المبلغ');
+  if(!payMethod)return toast('اختار نقداً لو بطاقة دفع');
+  const srcPeriod=period();
+  const cp=campaignPeriod(new Date());
+  const targetPeriod=periodOfFor(cur(),cp.y,cp.m);
+  const dt=todayStr();
+  payTargets.forEach(i=>{
+    const src=srcPeriod.participants[i];
+    if(!src)return;
+    let dst=targetPeriod.participants.find(y=>norm(y.name)===norm(src.name));
+    if(!dst){
+      dst={name:src.name,amount:0,method:payMethod,receiver:cur().name,date:'',archived:!!src.archived};
+      targetPeriod.participants.push(dst);
+    }
+    dst.amount=+dst.amount+amt;
+    dst.method=payMethod;
+    dst.date=dt;
+    dst.receiver=cur().name;
+    dst.archived=false;
+  });
+  S.y=cp.y;S.m=cp.m;
+  save(true);render();closePay();cancelSel();
+  toast('تم دفع '+fmt(amt)+' د.ع ضمن محصلة '+MONTHS[cp.m-1]+' '+cp.y);
+}
 function amountsHtml(){return `<input id="q" placeholder="ابحث عن مشارك..." oninput="filterAmounts(this.value)">
 <div class="amtHead"><span>الاسم</span><span>مبلغ دفعه</span><span>التاريخ</span></div><div id="amtList">
 ${period().participants.map(x=>`<div class="amtRow" data-name="${esc(x.name)}">
@@ -785,10 +807,19 @@ p.participants.push({name:n,amount:0,method:'cash',receiver:cur().name,date:toda
 save(true);render();
 if(dup.length)toast('انضاف '+added+' • مكرر ما انضاف: '+dup.join('، '));
 else{closeSheet();toast('تمت إضافة '+added)}}
-function addE(){const n=$('eName').value.trim(),a=+$('eAmt').value;
-if(!n)return toast('اكتب اسم المصروف');if(!a)return toast('اكتب المبلغ');
-period().expenses.unshift({name:n,amount:a,by:cur().name,date:$('eDate').value||todayStr()});
-save(true);render();closeSheet();toast('تم حفظ المصروف')}
+function addE(){
+  const n=$('eName').value.trim(),a=+$('eAmt').value;
+  if(!n)return toast('اكتب اسم المصروف');if(!a)return toast('اكتب المبلغ');
+  const dt=$('eDate').value||todayStr();
+  const parts=dt.split('-').map(Number);
+  const dObj=parts.length===3?new Date(parts[0],parts[1]-1,parts[2]):new Date();
+  const cp=campaignPeriod(dObj);
+  const targetPeriod=periodOfFor(cur(),cp.y,cp.m);
+  targetPeriod.expenses.unshift({name:n,amount:a,by:cur().name,date:dt});
+  S.y=cp.y;S.m=cp.m;
+  save(true);render();closeSheet();
+  toast('تم حفظ المصروف ضمن محصلة '+MONTHS[cp.m-1]+' '+cp.y);
+}
 function setPin2(){const v=$('newPin2').value.trim();
 if(!/^\d{2}$/.test(v))return toast('الرمز رقمان بس');
 if(pinTaken(v,cur().id))return toast('هذا الرمز مستعمل لعضو ثاني');
